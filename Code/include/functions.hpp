@@ -224,12 +224,6 @@ class CfgFunctions
 			class MortarSite_VN_US1 {};
 			class MortarSite_VN_NVA1 {};
 			class MortarSite_spe1 {};
-			class Roadblock {};
-			class Roadblock2 {};
-			class Roadblock3 {};
-			class Roadblock4 {};
-			class Roadblock_VN1 {};
-			class Roadblock_VN2 {};
 			class isoTemplateStore {};
 			class isoTemplateRestore {};
 			class LoadTemplates {};

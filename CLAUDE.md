@@ -86,6 +86,20 @@ Two traps when judging whether something is dead:
   `GroundHandler`, and `ATCam` through `remoteExec` with string names. A search
   that only knows the `a3e`/`drn` tags reports all four as dead.
 
+- **Category name vs directory name.** `functions.hpp` declares the category
+  `Searchleader` while the directory is `SearchLeader`. The engine does not
+  care, but analysis on a case-sensitive filesystem silently loses every edge
+  out of those functions and reports the whole live SearchLeader system as dead.
+
 Note that the mission declares its own `ace` tag in `functions.hpp`, so these
 compile to `ace_fnc_*` and share a namespace with the ACE3 mod. The current
 names do not collide, but new functions added there could.
+
+A useful dividing line when removing code: a function that is **not declared in
+`functions.hpp` and not loaded by path cannot execute at all**, because
+`a3e_fnc_<name>` is never defined — deleting it is safe. A function that *is*
+declared but has no callers can still be invoked from the debug console, and
+several such functions are deliberate tooling (`isoTemplateStore` exports
+templates from Eden, `checkUnitClasses` validates classnames, the `Debug/`
+functions drive the in-game debug view). Those want a maintainer's judgement,
+not a reachability scan.
