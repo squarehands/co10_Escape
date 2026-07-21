@@ -247,6 +247,10 @@ _playerGroup = [] call A3E_fnc_GetPlayerGroup;
 // Run initialization for scripts that need the players to be gathered at the start position
 [] spawn A3E_fnc_initVillages;
 
+// Aquatic patrol system
+call compile preprocessFileLineNumbers "Island\PatrolBoatMarkers.sqf";
+execVM "Scripts\spawnPatrolBoats.sqf";
+
 //Uncommenting all legacy scripts for now
 if(false) then {
 [_enemyMinSkill, _enemyMaxSkill, _enemySpawnDistance, _enemyFrequency] spawn {
