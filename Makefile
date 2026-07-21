@@ -20,7 +20,7 @@ DOCKER_RUN  := docker run --rm \
 	-w /repo/Editing_and_Porting/Tools \
 	$(IMAGE)
 
-.PHONY: help image build build-all list check-configs baseline-record baseline-check shell clean
+.PHONY: help image build build-all list check-configs reach baseline-record baseline-check shell clean
 
 help:
 	@echo "Containerised Escape toolchain (all targets run in Docker)"
@@ -28,6 +28,7 @@ help:
 	@echo "  make image             Build the toolchain image"
 	@echo "  make list              List mission targets       [FILTER=...]"
 	@echo "  make check-configs     Validate configs (seconds, no build)"
+	@echo "  make reach             SQF reachability + declaration defects"
 	@echo "  make build             Build missions             [FILTER=...]"
 	@echo "  make build-all         Build every mission combo"
 	@echo "  make baseline-record   Record golden-master hashes [FILTER=...]"
@@ -45,6 +46,9 @@ list: image
 
 check-configs: image
 	$(DOCKER_RUN) -m escapebuild.checkconfigs --repo /repo
+
+reach: image
+	$(DOCKER_RUN) -m escapebuild.reach --repo /repo $(if $(CHECK),--check,)
 
 build: image
 	$(DOCKER_RUN) -m escapebuild.build --repo /repo --out "$(OUT)" $(if $(FILTER),--filter "$(FILTER)",)

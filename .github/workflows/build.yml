@@ -87,3 +87,9 @@ jobs:
       # Seconds rather than minutes, and it names the offending entry directly.
       - name: Every config resolves to files on disk
         run: make check-configs
+
+      # Fails only on unambiguous defects: a declaration whose file is missing
+      # (the function silently never exists) or a duplicate declaration that
+      # shadows another. Unreachable functions are advisory and do not fail.
+      - name: functions.hpp declarations are sound
+        run: make reach CHECK=1

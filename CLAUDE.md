@@ -6,6 +6,7 @@ Never invoke `escapebuild`, `compile.py`, or `pack_addons.py` directly. Use the
 Makefile, which runs everything in a container:
 
     make check-configs                 # seconds; validates configs, no build
+    make reach                         # SQF reachability + declaration defects
     make list FILTER=Cam_Lao_Nam       # what would be built
     make build FILTER=Cam_Lao_Nam      # build those missions
     make baseline-record               # record golden-master hashes
@@ -34,8 +35,9 @@ files once plus per-mission deltas; storing each mission whole is ~23x larger.
 `--filter` narrows a check to a subset; the run reports how many baseline
 missions it skipped so a narrowed check never reads as full coverage.
 
-CI runs three jobs on every push and PR (`.github/workflows/build.yml`): config
-sanity (seconds), a full build of all combinations, and the baseline check.
+CI runs three jobs on every push and PR (`.github/workflows/build.yml`): a fast
+sanity job (config resolution plus `functions.hpp` declaration defects), a full
+build of all combinations, and the baseline check.
 
 ## What cannot be verified here
 
@@ -65,41 +67,21 @@ constraint. In-game smoke-testing stays a human step.
 The mission is mid-migration between two generations of code. `Code/functions/DRN/`
 is Arma 2-era; `Zones`, `Chronos`, and `IsoTemplates` are the modern systems.
 The `if(false)` block of disabled legacy calls in `fn_initServer.sqf` and the
-17 functions only it reached have been removed; `DRN/` is now down to four
-files that `Scripts/Escape/` still calls.
+functions only it reached have been removed; `DRN/` is now down to four files
+that `Scripts/Escape/` still calls.
 
-Two traps when judging whether something is dead:
+Judging whether SQF is dead here is genuinely tricky: functions are dispatched
+by string name (Chronos, and per-mod template selection), the `a3e_`/`drn_`/`ACE_`
+tag prefix distinguishes same-named functions, and one category is spelled
+differently from its directory. A naive grep gets all three wrong and reports
+live systems as dead.
 
-- **Functions are dispatched by string name.** Chronos takes a name
-  (`["A3E_FNC_MilitaryTraffic"] call A3E_FNC_Chronos_Register`), and per-mod
-  `UnitClasses.sqf` selects base templates the same way
-  (`A3E_ComCenterTemplates = ["a3e_fnc_BuildComCenter_vn_us1", ...]`). Grepping
-  only `Code/` reports every Vietnam and SPE template as unused when they are
-  what Cam Lao Nam actually builds.
-- **The tag prefix matters.** `fn_MilitaryTraffic.sqf` exists under both
-  `Spawning/` (`A3E_fnc_`, live, Chronos-registered) and `DRN/` (`drn_fnc_`,
-  legacy). A tag-agnostic search keeps dead code alive forever, or worse,
-  reports the live one as dead.
-- **`functions/ace/` looks unreferenced and is not.** Those four functions use
-  the `ACE_fnc_` prefix, not `A3E_fnc_`. `HandleUnconscious` is a CBA event
-  handler registered in `fn_initServer.sqf`, and it reaches `CaptiveHandle`,
-  `GroundHandler`, and `ATCam` through `remoteExec` with string names. A search
-  that only knows the `a3e`/`drn` tags reports all four as dead.
+Use `make reach` rather than re-deriving this, and see the `sqf-deadcode` skill
+in `.claude/skills/` for the removal procedure. The short version: a function
+that is **not declared in `functions.hpp` and not loaded by path cannot execute**,
+so removing it is safe; a *declared* function with no callers is still callable
+from the debug console and may be deliberate tooling.
 
-- **Category name vs directory name.** `functions.hpp` declares the category
-  `Searchleader` while the directory is `SearchLeader`. The engine does not
-  care, but analysis on a case-sensitive filesystem silently loses every edge
-  out of those functions and reports the whole live SearchLeader system as dead.
-
-Note that the mission declares its own `ace` tag in `functions.hpp`, so these
-compile to `ace_fnc_*` and share a namespace with the ACE3 mod. The current
-names do not collide, but new functions added there could.
-
-A useful dividing line when removing code: a function that is **not declared in
-`functions.hpp` and not loaded by path cannot execute at all**, because
-`a3e_fnc_<name>` is never defined — deleting it is safe. A function that *is*
-declared but has no callers can still be invoked from the debug console, and
-several such functions are deliberate tooling (`isoTemplateStore` exports
-templates from Eden, `checkUnitClasses` validates classnames, the `Debug/`
-functions drive the in-game debug view). Those want a maintainer's judgement,
-not a reachability scan.
+Note that the mission declares its own `ace` tag in `functions.hpp`, so those
+functions compile to `ace_fnc_*` and share a namespace with the ACE3 mod. The
+current names do not collide, but new ones added there could.
