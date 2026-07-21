@@ -56,10 +56,9 @@ publicVariable "ACE_MedicalServer";
 //##############
 
 
-private ["_villagePatrolSpawnArea","_EnemyCount","_enemyMinSkill", "_enemyMaxSkill", "_searchChopperSearchTimeMin", "_searchChopperRefuelTimeMin", "_enemySpawnDistance", "_playerGroup", "_enemyFrequency", "_scriptHandle"];
+private ["_enemyMinSkill", "_enemyMaxSkill", "_searchChopperSearchTimeMin", "_searchChopperRefuelTimeMin", "_playerGroup", "_enemyFrequency", "_scriptHandle"];
 
 _enemyFrequency = (A3E_Param_EnemyFrequency);
-_enemySpawnDistance = (A3E_Param_EnemySpawnDistance);
 
 [_enemyFrequency] call compile preprocessFileLineNumbers "Units\UnitClasses.sqf";
 call a3e_fnc_loadLocalClasses;
@@ -167,8 +166,6 @@ _searchChopperSearchTimeMin = (5 + random 10);
 _searchChopperRefuelTimeMin = (5 + random 10);
 
 
-_villagePatrolSpawnArea = (A3E_Param_VillageSpawnCount);
-
 drn_searchAreaMarkerName = "drn_searchAreaMarker";
 
 //Getting exclusion zones
@@ -203,7 +200,6 @@ private _backpack = [] call A3E_fnc_createStartpos;
 //### The following is a mission function now
 
 [true] call A3E_fnc_InitVillageMarkers;
-//[true] call drn_fnc_InitAquaticPatrolMarkers;
 
 //Wait for players to actually arrive ingame. This may be a long time if server is set to persistent
 waituntil{uisleep 1; count([] call A3E_FNC_GetPlayers)>0};
@@ -251,198 +247,6 @@ _playerGroup = [] call A3E_fnc_GetPlayerGroup;
 call compile preprocessFileLineNumbers "Island\PatrolBoatMarkers.sqf";
 execVM "Scripts\spawnPatrolBoats.sqf";
 
-//Uncommenting all legacy scripts for now
-if(false) then {
-[_enemyMinSkill, _enemyMaxSkill, _enemySpawnDistance, _enemyFrequency] spawn {
-	params ["_enemyMinSkill", "_enemyMaxSkill", "_enemySpawnDistance", "_enemyFrequency"];
-
-    private ["_fnc_OnSpawnAmbientInfantryGroup", "_fnc_OnSpawnAmbientInfantryUnit", "_scriptHandle"];
-    private ["_playerGroup", "_minEnemiesPerGroup", "_maxEnemiesPerGroup", "_fnc_OnSpawnGroup"];
-
-    _playerGroup = [] call A3E_fnc_GetPlayerGroup;
-
-        switch (_enemyFrequency) do
-        {
-            case 1: // 1-2 players
-            {
-                _minEnemiesPerGroup = 2;
-                _maxEnemiesPerGroup = 4;
-            };
-            case 2: // 3-5 players
-            {
-                _minEnemiesPerGroup = 3;
-                _maxEnemiesPerGroup = 6;
-            };
-            default // 6-8 players
-            {
-                _minEnemiesPerGroup = 4;
-                _maxEnemiesPerGroup = 8;
-            };
-        };
-
-        _fnc_OnSpawnGroup = {
-            {
-                _x call drn_fnc_Escape_OnSpawnGeneralSoldierUnit;
-            } foreach units _this;
-        };
-
-        [(units _playerGroup) select 0, A3E_VAR_Side_Opfor, a3e_arr_Escape_InfantryTypes, _minEnemiesPerGroup, _maxEnemiesPerGroup, 500000, _enemyMinSkill, _enemyMaxSkill, _enemySpawnDistance + 250, _fnc_OnSpawnGroup, A3E_Debug] call drn_fnc_InitAquaticPatrols;
-
-
-
-
-
-    // Initialize ambient infantry groups
-
-	_fnc_OnSpawnAmbientInfantryUnit = {
-		_this call drn_fnc_Escape_OnSpawnGeneralSoldierUnit;
-	};
-
-	_fnc_OnSpawnAmbientInfantryGroup = {
-		private ["_unit", "_enemyUnit"];
-		private ["_scriptHandle"];
-
-		_unit = units _this select 0;
-
-		while {!(isNull _unit)} do {
-			_enemyUnit = _unit findNearestEnemy (getPos _unit);
-			if (!(isNull _enemyUnit)) exitWith {
-
-				private _i = 0;
-				for [{_i = (count waypoints _this) - 1}, {_i >= 0}, {_i = _i - 1}] do {
-					deleteWaypoint [_this, _i];
-				};
-
-				_scriptHandle = [_this, drn_searchAreaMarkerName, (getPos _enemyUnit), A3E_Debug] spawn drn_fnc_searchGroup;
-				_this setVariable ["drn_scriptHandle", _scriptHandle];
-			};
-
-			sleep 5;
-		};
-	};
-
-	private ["_infantryGroupsCount", "_radius", "_groupsPerSqkm"];
-
-	switch (_enemyFrequency) do
-	{
-		case 1: // 1-2 players
-		{
-			_minEnemiesPerGroup = 2;
-			_maxEnemiesPerGroup = 4;
-			_groupsPerSqkm = 1;
-		};
-		case 2: // 3-5 players
-		{
-			_minEnemiesPerGroup = 2;
-			_maxEnemiesPerGroup = 8;
-			_groupsPerSqkm = 1.2;
-		};
-		default // 6-8 players
-		{
-			_minEnemiesPerGroup = 2;
-			_maxEnemiesPerGroup = 12;
-			_groupsPerSqkm = 1.4;
-		};
-	};
-
-	_radius = (_enemySpawnDistance + 500) / 1000;
-	_infantryGroupsCount = round (_groupsPerSqkm * _radius * _radius * 3.141592);
-
-	[_playerGroup, A3E_VAR_Side_Opfor, a3e_arr_Escape_InfantryTypes, _infantryGroupsCount, _enemySpawnDistance + 200, _enemySpawnDistance + 500, _minEnemiesPerGroup, _maxEnemiesPerGroup, _enemyMinSkill, _enemyMaxSkill, 750, _fnc_OnSpawnAmbientInfantryUnit, _fnc_OnSpawnAmbientInfantryGroup, A3E_Debug] spawn drn_fnc_AmbientInfantry;
-
-
-    // Initialize the Escape military and civilian traffic
-	private ["_vehiclesPerSqkm", "_radius", "_vehiclesCount", "_fnc_onSpawnCivilian"];
-
-	// Civilian traffic
-
-	switch (_enemyFrequency) do
-	{
-		case 1: // 1-3 players
-		{
-			_vehiclesPerSqkm = 1.6;
-		};
-		case 2: // 4-6 players
-		{
-			_vehiclesPerSqkm = 1.4;
-		};
-		default // 7-8 players
-		{
-			_vehiclesPerSqkm = 1.2;
-		};
-	};
-
-	_radius = _enemySpawnDistance + 500;
-	_vehiclesCount = round (_vehiclesPerSqkm * (_radius / 1000) * (_radius / 1000) * 3.141592);
-
-
-
-	// Enemy military traffic
-
-	switch (_enemyFrequency) do
-	{
-		case 1: // 1-3 players
-		{
-			_vehiclesPerSqkm = 0.6;
-		};
-		case 2: // 4-6 players
-		{
-			_vehiclesPerSqkm = 0.8;
-		};
-		default // 7-8 players
-		{
-			_vehiclesPerSqkm = 1;
-		};
-	};
-
-	_radius = _enemySpawnDistance + 500;
-	_vehiclesCount = round (_vehiclesPerSqkm * (_radius / 1000) * (_radius / 1000) * 3.141592);
-	[_vehiclesCount,_enemySpawnDistance,_radius,_enemyMinSkill, _enemyMaxSkill] spawn {
-		params["_vehiclesCount","_enemySpawnDistance","_radius","_enemyMinSkill", "_enemyMaxSkill"];
-		sleep 60*15; //Wait 15 Minutes before heavy vehicles may arrive
-		[A3E_VAR_Side_Opfor, [], _vehiclesCount/2, _enemySpawnDistance, _radius, _enemyMinSkill, _enemyMaxSkill, drn_fnc_Escape_TrafficSearch, A3E_Debug] spawn drn_fnc_MilitaryTraffic;
-		[A3E_VAR_Side_Ind, [], _vehiclesCount/2, _enemySpawnDistance, _radius, _enemyMinSkill, _enemyMaxSkill, drn_fnc_Escape_TrafficSearch, A3E_Debug] spawn drn_fnc_MilitaryTraffic;
-    };
-
-	private ["_areaPerRoadBlock", "_maxEnemySpawnDistanceKm", "_roadBlockCount"];
-	private ["_fnc_OnSpawnInfantryGroup", "_fnc_OnSpawnMannedVehicle"];
-
-	_fnc_OnSpawnInfantryGroup = {{_x call drn_fnc_Escape_OnSpawnGeneralSoldierUnit;} foreach units _this;};
-	_fnc_OnSpawnMannedVehicle = {{_x call drn_fnc_Escape_OnSpawnGeneralSoldierUnit;} foreach (_this select 1);};
-
-	switch (_enemyFrequency) do {
-		case 1: {
-			_areaPerRoadBlock = 4.19;
-		};
-		case 2: {
-			_areaPerRoadBlock = 3.14;
-		};
-		default {
-			_areaPerRoadBlock = 2.5;
-		};
-	};
-
-	_maxEnemySpawnDistanceKm = (_enemySpawnDistance + 500) / 1000;
-	_roadBlockCount = round ((_maxEnemySpawnDistanceKm * _maxEnemySpawnDistanceKm * 3.141592) / _areaPerRoadBlock);
-
-	if (_roadBlockCount < 1) then {
-		_roadBlockCount = 1;
-	};
-	//A3E_VAR_Side_Ind
-	[a3e_arr_Escape_InfantryTypes, a3e_arr_Escape_RoadBlock_MannedVehicleTypes, _fnc_OnSpawnInfantryGroup, _fnc_OnSpawnMannedVehicle, A3E_Debug] spawn A3E_fnc_RoadBlocks;
-
-	//Spawn crashsites
-
-	private _crashSiteCount = ceil(random(missionNamespace getvariable["CrashSiteCountMax",3]));
-	for "_i" from 1 to _crashSiteCount step 1 do {
-		private _pos = [] call A3E_fnc_findFlatArea;
-		[_pos] call A3E_fnc_crashSite;
-	};
-
-
-};
-
-};
 //Start local and remote statistic tracking
 [] spawn {
 	sleep 1;

@@ -64,5 +64,23 @@ constraint. In-game smoke-testing stays a human step.
 
 The mission is mid-migration between two generations of code. `Code/functions/DRN/`
 is Arma 2-era; `Zones`, `Chronos`, and `IsoTemplates` are the modern systems.
-`fn_initServer.sqf` contains a large `if(false)` block of legacy calls that were
-disabled during the AmbientAI refactor rather than ported or deleted.
+The `if(false)` block of disabled legacy calls in `fn_initServer.sqf` and the
+17 functions only it reached have been removed; `DRN/` is now down to four
+files that `Scripts/Escape/` still calls.
+
+Two traps when judging whether something is dead:
+
+- **Functions are dispatched by string name.** Chronos takes a name
+  (`["A3E_FNC_MilitaryTraffic"] call A3E_FNC_Chronos_Register`), and per-mod
+  `UnitClasses.sqf` selects base templates the same way
+  (`A3E_ComCenterTemplates = ["a3e_fnc_BuildComCenter_vn_us1", ...]`). Grepping
+  only `Code/` reports every Vietnam and SPE template as unused when they are
+  what Cam Lao Nam actually builds.
+- **The tag prefix matters.** `fn_MilitaryTraffic.sqf` exists under both
+  `Spawning/` (`A3E_fnc_`, live, Chronos-registered) and `DRN/` (`drn_fnc_`,
+  legacy). A tag-agnostic search keeps dead code alive forever, or worse,
+  reports the live one as dead.
+
+Some functions are still declared in `functions.hpp` in more than one place, and
+`fn_InitVillageMarkers.sqf` still exists in both `Common/` and `Server/`. Only
+the `Common/` one is declared, so it is the one that runs.
