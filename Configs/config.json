@@ -3215,21 +3215,21 @@
 		},
 		{
 			"island" : "Namalsk",
-			"sqm": "NamalsR",
+			"sqm": "NamalskR",
 			"mod" : "Vanilla",
 			"replace" : {},
 			"name" : "co10_Escape_BIS_NATO_vs_CSAT"
 		},
 		{
 			"island" : "Namalsk",
-			"sqm": "NamalsR",
+			"sqm": "NamalskR",
 			"mod" : "Vanilla US",
 			"replace" : {},
 			"name" : "co10_Escape_BIS_CSAT_vs_NATO"
 		},
 		{
 			"island" : "Namalsk",
-			"sqm": "NamalsR",
+			"sqm": "NamalskR",
 			"mod" : "Vanilla Contact US",
 			"replace" : {},
 			"name" : "co10_Escape_Contact_CSAT_vs_NATO"
