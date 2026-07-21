@@ -1,0 +1,89 @@
+name: Build
+
+# The mission set builds without Arma or Windows, so every push can prove that
+# all 2268 mission/mod/terrain combinations still assemble. This catches the
+# class of bug that review misses: a config entry pointing at a directory that
+# does not exist, or a token that never gets substituted.
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# The {* COMMIT *} token is resolved by the Makefile via `git rev-parse --short
+# HEAD` on the runner and passed into the container, so no ESCAPE_COMMIT is set
+# here. Setting it would be ignored anyway, and a full-length SHA here versus a
+# short one locally is exactly the kind of mismatch that produces baseline
+# failures nobody can explain.
+
+jobs:
+  build:
+    name: Build all missions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Code/Revive is a submodule and ships inside every mission PBO.
+          submodules: recursive
+
+      - name: Build toolchain image
+        run: make image
+
+      - name: Build every mission
+        # Fails on a missing sqm/island/mod or an unreplaced {* TOKEN *}.
+        run: make build-all
+
+      - name: Summarise
+        if: always()
+        run: |
+          count=$(find Build/missionfiles -name '*.pbo' 2>/dev/null | wc -l)
+          echo "### Built $count mission PBOs" >> "$GITHUB_STEP_SUMMARY"
+
+  baseline:
+    name: Golden-master baseline
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Build toolchain image
+        run: make image
+
+      - name: Verify build output is unchanged
+        id: check
+        run: make baseline-check BASELINE=/repo/.baselines/all.json
+
+      - name: Explain failure
+        if: failure() && steps.check.outcome == 'failure'
+        run: |
+          {
+            echo "### Build output differs from the recorded baseline"
+            echo
+            echo "Every file above changed in the built missions."
+            echo
+            echo "* **Refactor meant to preserve behaviour?** This is a regression — investigate."
+            echo "* **Change intended to alter output?** Re-record and commit the baseline:"
+            echo
+            echo '```'
+            echo "make baseline-record BASELINE=/repo/.baselines/all.json"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  sanity:
+    name: Config sanity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build toolchain image
+        run: make image
+
+      # Seconds rather than minutes, and it names the offending entry directly.
+      - name: Every config resolves to files on disk
+        run: make check-configs

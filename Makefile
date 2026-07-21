@@ -1,0 +1,68 @@
+# Containerised entry points for the Escape build/test toolchain.
+#
+# Everything runs inside Docker. Do not invoke escapebuild directly on a host --
+# host Python versions drift, and baselines are byte-comparisons that only hold
+# if every contributor builds in the same environment.
+
+IMAGE       := co10-escape-tools
+REPO_ROOT   := $(shell pwd)
+# Resolved on the host because a git worktree's .git points outside the mount.
+# Overridable (make COMMIT=abc1234) for environments without a usable checkout.
+COMMIT      ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
+FILTER      ?=
+OUT         ?= /repo/Build
+BASELINE    ?= /repo/.baselines/all.json
+
+# --no-cache-dir keeps layers small; the toolchain has no pip dependencies.
+DOCKER_RUN  := docker run --rm \
+	-v "$(REPO_ROOT)":/repo \
+	-e ESCAPE_COMMIT="$(COMMIT)" \
+	-w /repo/Editing_and_Porting/Tools \
+	$(IMAGE)
+
+.PHONY: help image build build-all list check-configs baseline-record baseline-check shell clean
+
+help:
+	@echo "Containerised Escape toolchain (all targets run in Docker)"
+	@echo
+	@echo "  make image             Build the toolchain image"
+	@echo "  make list              List mission targets       [FILTER=...]"
+	@echo "  make check-configs     Validate configs (seconds, no build)"
+	@echo "  make build             Build missions             [FILTER=...]"
+	@echo "  make build-all         Build every mission combo"
+	@echo "  make baseline-record   Record golden-master hashes [FILTER=...]"
+	@echo "  make baseline-check    Verify against baseline     [FILTER=...]"
+	@echo "  make shell             Interactive shell in the image"
+	@echo
+	@echo "  FILTER matches island class, mod, or mission name."
+	@echo "  Example: make build FILTER=Cam_Lao_Nam"
+
+image:
+	docker build -t $(IMAGE) "$(REPO_ROOT)"
+
+list: image
+	$(DOCKER_RUN) -m escapebuild.build --repo /repo --list $(if $(FILTER),--filter "$(FILTER)",)
+
+check-configs: image
+	$(DOCKER_RUN) -m escapebuild.checkconfigs --repo /repo
+
+build: image
+	$(DOCKER_RUN) -m escapebuild.build --repo /repo --out "$(OUT)" $(if $(FILTER),--filter "$(FILTER)",)
+
+build-all: image
+	$(DOCKER_RUN) -m escapebuild.build --repo /repo --out "$(OUT)"
+
+baseline-record: image
+	$(DOCKER_RUN) -m escapebuild.baseline record --repo /repo \
+		--out "$(BASELINE)" $(if $(FILTER),--filter "$(FILTER)",)
+
+baseline-check: image
+	$(DOCKER_RUN) -m escapebuild.baseline check --repo /repo \
+		--in "$(BASELINE)" $(if $(FILTER),--filter "$(FILTER)",)
+
+shell: image
+	docker run --rm -it -v "$(REPO_ROOT)":/repo -e ESCAPE_COMMIT="$(COMMIT)" \
+		-w /repo --entrypoint /bin/bash $(IMAGE)
+
+clean:
+	rm -rf "$(REPO_ROOT)/Build" "$(REPO_ROOT)/.baseline-tmp"

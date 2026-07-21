@@ -1,0 +1,4 @@
+# The image carries no repo content (the repo is bind-mounted at runtime), so
+# keep the build context minimal.
+*
+!Dockerfile

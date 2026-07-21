@@ -95,6 +95,27 @@ To pack and install the mission on your own, follow these steps:
 
 For the old compilation method you may run `compile.py` from the main folder but this fole is depreciated
 
+### Building without Windows (Linux, macOS, CI)
+
+`EscapeCompiler.exe` remains the supported path for Windows contributors. If you
+are not on Windows, or want a scriptable build, there is a containerised
+toolchain that produces the same mission PBOs and needs only Docker:
+
+```
+git submodule update --init --recursive
+make check-configs                  # validate configs, seconds
+make build FILTER=Cam_Lao_Nam       # build a subset
+make build-all                      # every mission/mod/terrain combination
+```
+
+`FILTER` substring-matches an island class, a mod, or a mission name. Output
+lands in `Build/missionfiles/`. This packs PBOs directly, so no `cpbo.exe` and
+no Windows dependency.
+
+Behaviour-preserving changes are checked against committed golden-master hashes
+with `make baseline-check`; CI runs this on every pull request. See `CLAUDE.md`
+for details.
+
 ## Credits
 
 - Original Mission (Arma2) by Engima of Östgöta Ops.
