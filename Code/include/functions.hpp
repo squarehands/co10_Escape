@@ -11,7 +11,6 @@ class CfgFunctions
 				recompile = 0;
 	#endif
 			};
-			class GetSideColor {};
 			class RandomSpawnPos {};
 			class KeyDown {};
 			class RandomPatrolPos {};

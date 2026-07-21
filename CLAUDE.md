@@ -80,7 +80,12 @@ Two traps when judging whether something is dead:
   `Spawning/` (`A3E_fnc_`, live, Chronos-registered) and `DRN/` (`drn_fnc_`,
   legacy). A tag-agnostic search keeps dead code alive forever, or worse,
   reports the live one as dead.
+- **`functions/ace/` looks unreferenced and is not.** Those four functions use
+  the `ACE_fnc_` prefix, not `A3E_fnc_`. `HandleUnconscious` is a CBA event
+  handler registered in `fn_initServer.sqf`, and it reaches `CaptiveHandle`,
+  `GroundHandler`, and `ATCam` through `remoteExec` with string names. A search
+  that only knows the `a3e`/`drn` tags reports all four as dead.
 
-Some functions are still declared in `functions.hpp` in more than one place, and
-`fn_InitVillageMarkers.sqf` still exists in both `Common/` and `Server/`. Only
-the `Common/` one is declared, so it is the one that runs.
+Note that the mission declares its own `ace` tag in `functions.hpp`, so these
+compile to `ace_fnc_*` and share a namespace with the ACE3 mod. The current
+names do not collide, but new functions added there could.
