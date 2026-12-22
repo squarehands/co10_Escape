@@ -44,11 +44,7 @@ diag_log format ["[PatrolBoats] Initializing %1 patrol zones", count a3e_patrolB
 
     _size params ["_a", "_b"];
 
-    // For RECTANGLE markers _size is [full-width, full-height]; halve to get patrol radii.
-    if (_shape isEqualTo "RECTANGLE") then {
-        _a = _a / 2;
-        _b = _b / 2;
-    };
+    // Marker sizes are half-extents for RECTANGLE as well as ELLIPSE, so both are used as-is.
 
     [_posATL, _a, _b, _direction, _debugMarkers, _enableFlares, _flareType, _flareInterval] spawn {
 

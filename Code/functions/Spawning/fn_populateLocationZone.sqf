@@ -29,7 +29,7 @@ switch(_type) do {
 //An unpopulated zone already may have units that were spawned in.
 private _groups = _zone getordefault ["groups",[]];
 
-private _buildingsPositions = [_x] call a3e_fnc_getBuildingsInMarker;
+private _buildingsPositions = [_marker] call a3e_fnc_getBuildingsInMarker;
 [format["Found %1 enterable Buildings... in Zone %2",count(_buildingsPositions),_zoneIndex],["Spawning","Garisson"],[_buildingsPositions]] call a3e_fnc_log;
 
 //Spawn some random units in the buildings:

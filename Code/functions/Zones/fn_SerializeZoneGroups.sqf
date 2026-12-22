@@ -10,7 +10,12 @@ private _serializedGroups = [];
 
 {
 	private _grp = _x;
+	private _aliveUnits = [];
 	if(!isNull _grp) then {
+		_aliveUnits = (units _grp) select {alive _x};
+	};
+	//Wiped out groups are not saved, otherwise their dead would return with the zone
+	if(count _aliveUnits > 0) then {
 		private _vehicleList = [];
 		private _groupVehicles = [];
 		private _units  = [];
@@ -30,6 +35,7 @@ private _serializedGroups = [];
 			if(vehicle _x != _x) then {
 				private _in = _vehicleList find (vehicle _x);
 				if(_in<0) then {
+					_in = count _vehicleList;
 					//Vehicle not yet serialized. Do it now!
 					private _v = vehicle _x;
 					private _veh = createHashMap;
@@ -48,10 +54,18 @@ private _serializedGroups = [];
 				};
 
 				_unit set ["_vehicleIndex",_in];
-				_unit set ["_vehiclePosition",assignedVehicleRole  _x];
+				//Use the seat really occupied. assignedVehicleRole is empty for units that were only moved in
+				private _crewUnit = _x;
+				private _seat = (fullCrew (vehicle _x)) select {(_x select 0) isEqualTo _crewUnit};
+				if(count _seat > 0) then {
+					(_seat select 0) params ["","_role","_cargoIndex","_turretPath"];
+					_unit set ["_vehiclePosition",[toLower _role,_cargoIndex,_turretPath]];
+				} else {
+					_unit set ["_vehiclePosition",["",-1,[]]];
+				};
 			};
 			_units pushBack _unit;
-		} foreach (units _x);
+		} foreach _aliveUnits;
 		private _ser = createHashMap;
 		_ser set ["_homemarker",_marker];
 		_ser set ["_units",_units];
@@ -60,13 +74,10 @@ private _serializedGroups = [];
 		_ser set ["_taskstate",[_x] call A3E_fnc_GetTaskState];
 		_serializedGroups PushBack _ser;
 
-		private _count = {alive _x} count (units _grp);
-		if(_count > 0) then {
-			{
-				deletevehicle _x;
-			} foreach (units _grp);
-			deletegroup _x;
-		};
+		{
+			deletevehicle _x;
+		} foreach (units _grp);
+		deletegroup _grp;
 		{deletevehicle _x;} foreach _vehicleList;
 		["Group serialized and deleted",["Zones","Spawning","Serialization"]] call a3e_fnc_log;
 	};

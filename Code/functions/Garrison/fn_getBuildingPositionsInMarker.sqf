@@ -3,7 +3,7 @@ private _near = _pos nearObjects ["Building", _radius];
 private _positions  = [];
 private _positionsIndoor = [];
 {
-		private _hpos = [_x] call A3E_fnc_getHousePositions;
+		private _hpos = [_x] call A3E_fnc_getBuildingPositions;
 		{
 			if(((_x select 0) select 0)<((_pos select 0)+50) &&
 				((_x select 0) select 0)>((_pos select 0)-50) &&

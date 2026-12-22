@@ -1,7 +1,7 @@
 private _zoneIndex = _this select 0;
 ["Activating zone " + str _zoneIndex,["Zones","Spawning"]] call a3e_fnc_log;
 
-_zone = A3E_Zones select _zoneIndex;
+private _zone = A3E_Zones select _zoneIndex;
 
 private _active = _zone get "active";
 private _initialized = _zone get "initialized";

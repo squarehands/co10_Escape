@@ -19,7 +19,8 @@ if(_active && _initialized) then {
 	
 	//Delete trigger if this zone was completely cleared
 	if(_zone getorDefault ["markedfordeletion",false]) then {
-		deletevehicle _trigger;
+		deletevehicle (_zone get "trigger");
+		deletevehicle (_zone get "deactivationtrigger");
 		_marker setMarkerColor "ColorWhite";
 		[format ["Zone %1 deleted",_zoneIndex],["Zones"]] call a3e_fnc_log;
 	};

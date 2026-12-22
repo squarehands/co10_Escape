@@ -14,7 +14,7 @@ private _fnc_isIndoor = {
 	_intersects;
 };
 
-if(isNil("A3I_BuildingPositions")) then {
+if(isNil("A3E_BuildingPositions")) then {
 	A3E_Buildings = [];
 	A3E_BuildingPositions = [];
 	A3E_BuildingPositionsIndoor = [];

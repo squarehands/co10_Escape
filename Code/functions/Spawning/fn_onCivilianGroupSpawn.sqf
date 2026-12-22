@@ -3,9 +3,9 @@ params["_grp"];
 [_grp] call A3E_fnc_TrackGroup_Add;
 
 
-_group addEventHandler ["EnemyDetected", {_this call A3E_fnc_onEnemyDetected;}];
+_grp addEventHandler ["EnemyDetected", {_this call A3E_fnc_onEnemyDetected;}];
 
-_group addEventHandler ["KnowsAboutChanged", {
+_grp addEventHandler ["KnowsAboutChanged", {
 	params ["_grp", "_player", "_newKnowsAbout", "_oldKnowsAbout"];
 	private _score = missionNamespace getvariable ["A3E_Warcrime_Score",0];
 	private _threshold = missionNamespace getvariable ["A3E_Warcrime_Score_CivilianFear",1000];
