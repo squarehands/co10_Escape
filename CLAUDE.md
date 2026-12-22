@@ -39,6 +39,44 @@ CI runs three jobs on every push and PR (`.github/workflows/build.yml`): a fast
 sanity job (config resolution plus `functions.hpp` declaration defects), a full
 build of all combinations, and the baseline check.
 
+## Arma server test (work in progress, not yet run against a real server)
+
+    make server-selftest                     # checks the log judging, no Arma
+    make server-install STEAM_USER=<name>    # you type the password yourself
+    make server-test                         # Cam Lao Nam, SOG Prairie Fire
+    make server-test FILTER=Altis CDLC=      # no Creator DLC
+
+`MODE=full` (default) swaps a stand-in player and a zone test into a throwaway
+copy of the mission, because `fn_initServer.sqf` waits for a player before it
+spawns anything. `MODE=init` runs the mission unmodified, so covers startup only.
+
+- Use an x86-64 Linux host with plenty of free disk. The server is x86-64 only.
+- The Steam account reportedly does not need to own Arma 3, and the
+  `creatordlc` branch carries the SOG files (source: BrettMayson/Arma3Server
+  readme). A separate account with no purchases is the safer choice.
+- Never put Steam credentials in the repo, in arguments or in chat.
+- The server runs with no network, because the mission reports statistics to
+  co10esc.anzp.de on start.
+
+## Next steps, as agreed with the user (22 December 2026)
+
+1. Get `make server-test` running on a suitable machine and fix what it finds.
+   The zone save/restore fixes have only had static checks so far.
+2. Config deduplication, then the remaining DRN migration.
+3. Stretch goal: generated content at the air bases (crew, patrols, AA/SAM).
+   - Every base on the map is enemy-held, and only a well armed crew with a plan
+     should be able to assault one.
+   - Aircraft in hangars need refuelling and rearming, but are never locked.
+   - Attacking a base brings a rapid counter-attack.
+   - Take care over search aircraft: on Cam Lao Nam the search helicopter spawns,
+     lands and refuels about 230 m from `drn_insurgentAirfieldMarker`.
+   - Keep AA away from the players' extraction points and flight paths.
+   - Zones only save vehicles that have a crew, so parked aircraft need their own
+     handling. The ANZAC/ROK config has no obvious AA gun, and no SOG config
+     lists SAM classes yet.
+
+No pull requests to upstream; push to the `squarehands` fork only.
+
 ## What cannot be verified here
 
 The toolchain can prove a PBO is well-formed and its contents correct. It cannot

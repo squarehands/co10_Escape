@@ -20,7 +20,7 @@ DOCKER_RUN  := docker run --rm \
 	-w /repo/Editing_and_Porting/Tools \
 	$(IMAGE)
 
-.PHONY: help image build build-all list check-configs reach baseline-record baseline-check shell clean
+.PHONY: help image build build-all list check-configs reach baseline-record baseline-check server-image server-install server-test server-selftest shell clean
 
 help:
 	@echo "Containerised Escape toolchain (all targets run in Docker)"
@@ -33,6 +33,9 @@ help:
 	@echo "  make build-all         Build every mission combo"
 	@echo "  make baseline-record   Record golden-master hashes [FILTER=...]"
 	@echo "  make baseline-check    Verify against baseline     [FILTER=...]"
+	@echo "  make server-install    Download the Arma 3 server   STEAM_USER=..."
+	@echo "  make server-test       Run a mission on that server [FILTER= MODE=full|init CDLC=]"
+	@echo "  make server-selftest   Check the log judging, no Arma needed"
 	@echo "  make shell             Interactive shell in the image"
 	@echo
 	@echo "  FILTER matches island class, mod, or mission name."
@@ -63,6 +66,30 @@ baseline-record: image
 baseline-check: image
 	$(DOCKER_RUN) -m escapebuild.baseline check --repo /repo \
 		--in "$(BASELINE)" $(if $(FILTER),--filter "$(FILTER)",)
+
+# --- Arma 3 server test. Game files and the Steam session stay in Docker volumes.
+SERVER_IMAGE  := co10-escape-server
+SERVER_RUN    := docker run --rm --platform linux/amd64 -v co10-escape-arma3:/arma3
+STEAM_BRANCH  ?= creatordlc
+MODE          ?= full
+CDLC          ?= vn
+SERVER_FILTER := $(if $(FILTER),$(FILTER),Cam_Lao_Nam)
+
+server-image:
+	docker build --platform linux/amd64 -t $(SERVER_IMAGE) "$(REPO_ROOT)/Editing_and_Porting/Tools/servertest"
+
+server-install: server-image
+	$(SERVER_RUN) -it -v co10-escape-steam:/root -e STEAM_USER="$(STEAM_USER)" -e STEAM_BRANCH="$(STEAM_BRANCH)" \
+		-v "$(REPO_ROOT)/Editing_and_Porting/Tools/servertest/install.sh":/install.sh:ro $(SERVER_IMAGE) sh /install.sh
+
+# No network: the test needs none, and the mission would otherwise report statistics.
+server-test: image server-image
+	$(DOCKER_RUN) -m escapebuild.servertest prepare --filter "$(SERVER_FILTER)" --mode $(MODE)
+	$(SERVER_RUN) --network none -v "$(REPO_ROOT)":/repo -w /repo/Editing_and_Porting/Tools $(SERVER_IMAGE) \
+		python3 -m escapebuild.servertest run --mode $(MODE) --mods "$(CDLC)"
+
+server-selftest: image
+	$(DOCKER_RUN) -m escapebuild.servertest selftest
 
 shell: image
 	docker run --rm -it -v "$(REPO_ROOT)":/repo -e ESCAPE_COMMIT="$(COMMIT)" \
